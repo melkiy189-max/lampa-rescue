@@ -92,17 +92,41 @@
 
     function normalizeResult(provider, raw, movie) {
         raw = raw || {};
+        var quality = {};
+        var qualityLabel = '';
+        if (raw.quality && typeof raw.quality === 'object' && !Array.isArray(raw.quality)) {
+            Object.keys(raw.quality).forEach(function (label) {
+                var value = raw.quality[label];
+                var url = typeof value === 'string' ? value : value && value.url;
+                if (typeof url === 'string' && /^https?:\\/\\//i.test(url)) {
+                    quality[safeText(label, 40)] = value;
+                }
+            });
+            qualityLabel = Object.keys(quality).join(' / ');
+        } else {
+            qualityLabel = safeText(raw.quality || '', 40);
+        }
+        var subtitles = Array.isArray(raw.subtitles) ? raw.subtitles.filter(function (sub) {
+            return sub && typeof sub.url === 'string' && /^https?:\\/\\//i.test(sub.url);
+        }).map(function (sub) {
+            return {
+                url: sub.url,
+                label: safeText(sub.label || '', 100),
+                language: safeText(sub.language || '', 20)
+            };
+        }) : [];
         var item = {
             id: safeText(raw.id || raw.url || (provider.id + '-' + Math.random().toString(36).slice(2)), 200),
             providerId: provider.id,
             providerName: provider.name,
             title: safeText(raw.title || movieTitle(movie), 180),
             year: safeText(raw.year || movieYear(movie), 8),
-            quality: safeText(raw.quality || '', 40),
+            quality: quality,
+            qualityLabel: qualityLabel,
             voice: safeText(raw.voice || raw.translation || '', 100),
             season: raw.season === undefined ? null : raw.season,
             episode: raw.episode === undefined ? null : raw.episode,
-            subtitles: safeText(raw.subtitles || '', 100),
+            subtitles: subtitles,
             url: typeof raw.url === 'string' ? raw.url : '',
             play: typeof raw.play === 'function' ? raw.play : null,
             raw: raw
@@ -289,7 +313,7 @@
                 html += '<div><div class="lr-source-name">' + esc(item.providerName) + '</div>';
                 html += '<div class="lr-source-detail">' + esc(item.title) + '</div></div>';
                 html += '<div class="lr-source-meta">';
-                if (item.quality) html += '<span class="lr-chip">' + esc(item.quality) + '</span>';
+                if (item.qualityLabel) html += '<span class="lr-chip">' + esc(item.qualityLabel) + '</span>';
                 if (item.voice) html += '<span class="lr-chip">' + esc(item.voice) + '</span>';
                 html += '<span class="lr-status">● Найдено</span></div><span>›</span></div>';
             });
