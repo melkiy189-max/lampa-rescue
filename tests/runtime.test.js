@@ -202,6 +202,42 @@ assert.ok(notyMessages.some(function (message) {
 playerShouldThrow = false;
 mixedScreen.onDestroy();
 
+// Quality variants and subtitles must retain the structured Player.play contract.
+api.registerProvider({
+    id: 'mock',
+    name: 'Metadata source',
+    search: function () {
+        return [{
+            title: 'Structured playback metadata',
+            url: 'https://example.test/720.mp4',
+            quality: {
+                '1080p': 'https://example.test/1080.mp4',
+                '720p': { url: 'https://example.test/720.mp4', label: 'HD' },
+                'unsafe': 'javascript:alert(1)'
+            },
+            subtitles: [
+                { url: 'https://example.test/subs.vtt', label: 'English', language: 'en' },
+                { url: 'file:///unsafe.srt', label: 'Unsafe' }
+            ]
+        }];
+    }
+});
+const metadataScreen = createComponent({ title: 'Metadata movie', release_date: '2024-01-01' });
+assert.equal(api.getResults()[0].quality['1080p'], 'https://example.test/1080.mp4',
+    'quality map URLs must be preserved');
+assert.equal(api.getResults()[0].quality['unsafe'], undefined,
+    'non-web quality URLs must be rejected');
+assert.equal(api.getResults()[0].subtitles.length, 1,
+    'only web subtitle tracks must be preserved');
+const metadataHandler = playHandlers[playHandlers.length - 1];
+metadataHandler();
+const metadataCall = playerCalls[playerCalls.length - 1];
+assert.equal(metadataCall.quality['720p'].url, 'https://example.test/720.mp4',
+    'Player.play must receive the structured quality map');
+assert.equal(metadataCall.subtitles[0].language, 'en',
+    'Player.play must receive structured subtitle tracks');
+metadataScreen.onDestroy();
+
 // A timed-out provider must not erase a result from a provider that already succeeded.
 api.registerProvider({
     id: 'mock',
