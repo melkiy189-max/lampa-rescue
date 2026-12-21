@@ -100,7 +100,7 @@
             Object.keys(raw.quality).forEach(function (label) {
                 var value = raw.quality[label];
                 var url = typeof value === 'string' ? value : value && value.url;
-                if (typeof url === 'string' && /^https?:\\/\\//i.test(url)) {
+                if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
                     quality[safeText(label, 40)] = value;
                 }
             });
@@ -109,7 +109,7 @@
             qualityLabel = safeText(raw.quality || '', 40);
         }
         var subtitles = Array.isArray(raw.subtitles) ? raw.subtitles.filter(function (sub) {
-            return sub && typeof sub.url === 'string' && /^https?:\\/\\//i.test(sub.url);
+            return sub && typeof sub.url === 'string' && /^https?:\/\//i.test(sub.url);
         }).map(function (sub) {
             return {
                 url: sub.url,
