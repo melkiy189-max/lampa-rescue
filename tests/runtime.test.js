@@ -238,6 +238,26 @@ assert.equal(metadataCall.subtitles[0].language, 'en',
     'Player.play must receive structured subtitle tracks');
 metadataScreen.onDestroy();
 
+// Lampa.Player.play drops a single-entry quality map; its URL must become the base URL.
+api.registerProvider({
+    id: 'mock',
+    name: 'Single quality source',
+    search: function () {
+        return [{
+            title: 'Single quality variant',
+            url: 'https://example.test/placeholder.mp4',
+            quality: { '1080p': 'https://example.test/only-1080.mp4' }
+        }];
+    }
+});
+const singleQualityScreen = createComponent({ title: 'Single quality movie', release_date: '2024-01-01' });
+assert.equal(api.getResults()[0].url, 'https://example.test/only-1080.mp4',
+    'single quality variant must replace a different placeholder base URL');
+playHandlers[playHandlers.length - 1]();
+assert.equal(playerCalls[playerCalls.length - 1].url, 'https://example.test/only-1080.mp4',
+    'Player.play must receive the only quality URL when Lampa removes the one-entry quality map');
+singleQualityScreen.onDestroy();
+
 // A timed-out provider must not erase a result from a provider that already succeeded.
 api.registerProvider({
     id: 'mock',
