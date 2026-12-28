@@ -131,6 +131,15 @@
             play: typeof raw.play === 'function' ? raw.play : null,
             raw: raw
         };
+        // Lampa.Player.play removes a one-entry quality map without selecting it.
+        // Resolve that sole variant here so the base URL cannot point elsewhere.
+        var qualityKeys = Object.keys(item.quality);
+        if (qualityKeys.length === 1) {
+            var onlyQuality = item.quality[qualityKeys[0]];
+            var onlyUrl = typeof onlyQuality === 'string' ? onlyQuality : onlyQuality && onlyQuality.url;
+            if (typeof onlyUrl === 'string' && /^https?:\/\//i.test(onlyUrl)) item.url = onlyUrl;
+        }
+
         // Never pass non-web schemes (for example javascript:) to the player.
         // A provider may instead supply a trusted play() handler.
         if (item.url && !/^https?:\/\//i.test(item.url)) return null;
